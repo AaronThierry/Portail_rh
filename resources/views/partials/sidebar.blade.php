@@ -63,6 +63,10 @@
                 <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                 <span class="nav-link-text">Absences</span>{!! $sbPill($sbCounts['absences']) !!}
             </a>
+            <a href="{{ route('admin.anniversaires.index') }}" class="nav-link {{ Request::is('admin/anniversaires*') ? 'active' : '' }}">
+                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7" r="4"/><path d="M12 11v3M9 2c0 1 1 2 3 2s3-1 3-2"/></svg>
+                <span class="nav-link-text">Anniversaires</span>
+            </a>
         @endif
         @if($sbBulletins)
             <a href="{{ route('admin.bulletins-paie.index') }}" class="nav-link {{ Request::is('admin/bulletins-paie*') ? 'active' : '' }}">

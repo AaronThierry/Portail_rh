@@ -2,11 +2,13 @@
 
 namespace App\Notifications;
 
+use App\Models\AnniversaireEnvoi;
 use App\Models\Personnel;
 use App\Services\SmsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Carbon;
 
 class AnniversaireNotification extends Notification implements ShouldQueue
 {
@@ -45,7 +47,17 @@ class AnniversaireNotification extends Notification implements ShouldQueue
 
     public function toSms(object $notifiable): void
     {
-        app(SmsService::class)->sendToPersonnel($this->personnel, $this->getSmsMessage());
+        $ok = app(SmsService::class)->sendToPersonnel($this->personnel, $this->getSmsMessage());
+
+        AnniversaireEnvoi::where('personnel_id', $this->personnel->id)
+            ->whereDate('date', Carbon::today())
+            ->latest('id')
+            ->first()
+            ?->update([
+                'sms_tente' => true,
+                'sms_ok' => $ok,
+                'sms_erreur' => $ok ? null : "Échec de l'envoi — voir les logs de l'application",
+            ]);
     }
 
     protected function getMessage(): string

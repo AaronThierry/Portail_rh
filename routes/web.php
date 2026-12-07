@@ -19,6 +19,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\BulletinPaieController;
 use App\Http\Controllers\CongeAdminController;
 use App\Http\Controllers\AbsenceAdminController;
+use App\Http\Controllers\AnniversaireAdminController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\WebPushSubscriptionController;
@@ -275,6 +276,10 @@ Route::middleware(['auth', 'account.active', 'force.password.change', '2fa', "ro
     Route::get('conges/{conge}', [CongeAdminController::class, 'show'])->name('conges.show');
     Route::post('conges/{conge}/approuver', [CongeAdminController::class, 'approve'])->name('conges.approve');
     Route::post('conges/{conge}/refuser', [CongeAdminController::class, 'reject'])->name('conges.reject');
+
+    // Gestion des anniversaires (numéros, prochains anniversaires, historique des envois)
+    Route::get('anniversaires', [AnniversaireAdminController::class, 'index'])->name('anniversaires.index');
+    Route::put('anniversaires/{personnel}/telephone', [AnniversaireAdminController::class, 'updateTelephone'])->name('anniversaires.update-telephone');
 
     // Gestion des absences
     Route::get('absences', [AbsenceAdminController::class, 'index'])->name('absences.index');

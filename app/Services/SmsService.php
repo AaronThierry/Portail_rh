@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * SMS Notification Service — deux fournisseurs possibles, choisis via
- * SMS_PROVIDER dans .env ("zavu" par défaut, ou "orange") :
+ * SMS Notification Service — trois fournisseurs possibles, choisis via
+ * SMS_PROVIDER dans .env ("ikoddi" par défaut, ou "zavu"/"orange") :
  *
+ * - Ikoddi (https://kreezus.com, api.ikoddi.com) : fournisseur local
+ *   Burkina Faso, crédit prépayé en XOF, sans contrainte de validité connue.
  * - Zavu (https://zavu.dev) : crédit prépayé sans expiration, même compte/clé
  *   que WhatsAppService (api.zavu.dev/v1/messages), channel "sms".
  * - Orange SMS Burkina Faso (2.0, https://developer.orange.com/apis/sms-bf) :
@@ -19,8 +21,12 @@ use Illuminate\Support\Facades\Log;
  *
  * Configuration requise dans .env :
  *   SMS_ENABLED=true
- *   SMS_PROVIDER=zavu   (ou "orange")
+ *   SMS_PROVIDER=ikoddi   (ou "zavu"/"orange")
  *   SMS_DEFAULT_COUNTRY_CODE=226
+ *   IKODDI_API_KEY=...                       (fournisseur ikoddi)
+ *   IKODDI_ORGANIZATION_ID=...
+ *   IKODDI_SENDER_ID=Ikoddi                  (par défaut ; un sender id
+ *       personnalisé doit d'abord être approuvé par contact@kreezus.com)
  *   ZAVU_API_KEY=...                         (fournisseur zavu)
  *   ORANGE_SMS_CLIENT_ID=...                 (fournisseur orange)
  *   ORANGE_SMS_CLIENT_SECRET=...
@@ -29,6 +35,7 @@ use Illuminate\Support\Facades\Log;
  */
 class SmsService
 {
+    const IKODDI_API_URL = 'https://api.ikoddi.com/api/v1/groups';
     const ZAVU_API_URL = 'https://api.zavu.dev/v1/messages';
     const ORANGE_TOKEN_URL = 'https://api.orange.com/oauth/v3/token';
     const ORANGE_API_URL = 'https://api.orange.com/smsmessaging/v1/outbound';
@@ -36,6 +43,10 @@ class SmsService
     protected bool $enabled;
     protected string $provider;
     protected string $defaultCountryCode;
+
+    protected string $ikoddiApiKey;
+    protected string $ikoddiOrganizationId;
+    protected string $ikoddiSenderId;
 
     protected string $zavuApiKey;
 
@@ -47,8 +58,12 @@ class SmsService
     public function __construct()
     {
         $this->enabled = config('services.sms.enabled', false);
-        $this->provider = config('services.sms.provider', 'zavu');
+        $this->provider = config('services.sms.provider', 'ikoddi');
         $this->defaultCountryCode = config('services.sms.default_country_code', '226');
+
+        $this->ikoddiApiKey = config('services.ikoddi.api_key', '');
+        $this->ikoddiOrganizationId = config('services.ikoddi.organization_id', '');
+        $this->ikoddiSenderId = config('services.ikoddi.sender_id', 'Ikoddi');
 
         $this->zavuApiKey = config('services.zavu.api_key', '');
 
@@ -64,9 +79,15 @@ class SmsService
             return false;
         }
 
-        return $this->provider === 'orange'
-            ? (!empty($this->orangeClientId) && !empty($this->orangeClientSecret) && !empty($this->orangeSenderAddress))
-            : !empty($this->zavuApiKey);
+        if ($this->provider === 'orange') {
+            return !empty($this->orangeClientId) && !empty($this->orangeClientSecret) && !empty($this->orangeSenderAddress);
+        }
+
+        if ($this->provider === 'ikoddi') {
+            return !empty($this->ikoddiApiKey) && !empty($this->ikoddiOrganizationId);
+        }
+
+        return !empty($this->zavuApiKey);
     }
 
     public function sendMessage(string $phone, string $body): bool
@@ -76,9 +97,15 @@ class SmsService
             return false;
         }
 
-        return $this->provider === 'orange'
-            ? $this->sendViaOrange($phone, $body)
-            : $this->sendViaZavu($phone, $body);
+        if ($this->provider === 'orange') {
+            return $this->sendViaOrange($phone, $body);
+        }
+
+        if ($this->provider === 'ikoddi') {
+            return $this->sendViaIkoddi($phone, $body);
+        }
+
+        return $this->sendViaZavu($phone, $body);
     }
 
     public function sendToPersonnel(Personnel $personnel, string $body): bool
@@ -94,6 +121,42 @@ class SmsService
         $phone = $code . preg_replace('/[^0-9]/', '', $personnel->telephone);
 
         return $this->sendMessage($phone, $body);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Ikoddi
+    // ─────────────────────────────────────────────────────────────────────
+
+    protected function sendViaIkoddi(string $phone, string $body): bool
+    {
+        $to = preg_replace('/[^0-9]/', '', $phone);
+
+        try {
+            $response = Http::withHeaders(['x-api-key' => $this->ikoddiApiKey])
+                ->post(self::IKODDI_API_URL . "/{$this->ikoddiOrganizationId}/sms", [
+                    'sentTo' => [$to],
+                    'message' => $body,
+                    'from' => $this->ikoddiSenderId,
+                    'smsBroadCast' => 'notifications',
+                    'countryStringCode' => 'BF',
+                    'countryNumberCode' => $this->defaultCountryCode,
+                    'messageType' => 'sms',
+                ]);
+
+            if (!$response->successful()) {
+                Log::warning('Échec envoi SMS (Ikoddi)', [
+                    'to' => $phone,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Erreur envoi SMS (Ikoddi)', ['to' => $phone, 'error' => $e->getMessage()]);
+            return false;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────

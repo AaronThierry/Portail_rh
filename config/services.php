@@ -57,8 +57,14 @@ return [
 
     'sms' => [
         'enabled'              => env('SMS_ENABLED', false),
-        'provider'             => env('SMS_PROVIDER', 'zavu'),
+        'provider'             => env('SMS_PROVIDER', 'ikoddi'),
         'default_country_code' => env('SMS_DEFAULT_COUNTRY_CODE', '226'),
+    ],
+
+    'ikoddi' => [
+        'api_key'         => env('IKODDI_API_KEY', ''),
+        'organization_id' => env('IKODDI_ORGANIZATION_ID', ''),
+        'sender_id'       => env('IKODDI_SENDER_ID', 'Ikoddi'),
     ],
 
     'orange_sms' => [

@@ -73,6 +73,11 @@ class SmsService
         $this->orangeSenderName = config('services.orange_sms.sender_name', 'PortailRH');
     }
 
+    public function getProvider(): string
+    {
+        return $this->provider;
+    }
+
     public function isEnabled(): bool
     {
         if (!$this->enabled) {
@@ -106,6 +111,34 @@ class SmsService
         }
 
         return $this->sendViaZavu($phone, $body);
+    }
+
+    /**
+     * Solde du compte Ikoddi (en XOF), si ce fournisseur est actif.
+     * Retourne null si le solde n'est pas disponible (autre fournisseur, erreur…).
+     */
+    public function getBalance(): ?array
+    {
+        if ($this->provider !== 'ikoddi' || !$this->isEnabled()) {
+            return null;
+        }
+
+        try {
+            $response = Http::withHeaders(['x-api-key' => $this->ikoddiApiKey])
+                ->get(self::IKODDI_API_URL . "/{$this->ikoddiOrganizationId}/sms/accounts/current/balance");
+
+            if (!$response->successful()) {
+                return null;
+            }
+
+            return [
+                'solde' => $response->json('balance'),
+                'devise' => $response->json('currency', 'XOF'),
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Ikoddi : impossible de récupérer le solde', ['error' => $e->getMessage()]);
+            return null;
+        }
     }
 
     public function sendToPersonnel(Personnel $personnel, string $body): bool

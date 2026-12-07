@@ -20,6 +20,8 @@ use App\Http\Controllers\BulletinPaieController;
 use App\Http\Controllers\CongeAdminController;
 use App\Http\Controllers\AbsenceAdminController;
 use App\Http\Controllers\AnniversaireAdminController;
+use App\Http\Controllers\SmsAdminController;
+use App\Http\Controllers\EvenementAdminController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\WebPushSubscriptionController;
@@ -280,6 +282,16 @@ Route::middleware(['auth', 'account.active', 'force.password.change', '2fa', "ro
     // Gestion des anniversaires (numéros, prochains anniversaires, historique des envois)
     Route::get('anniversaires', [AnniversaireAdminController::class, 'index'])->name('anniversaires.index');
     Route::put('anniversaires/{personnel}/telephone', [AnniversaireAdminController::class, 'updateTelephone'])->name('anniversaires.update-telephone');
+
+    // SMS global (envoi groupé, solde, historique)
+    Route::get('sms', [SmsAdminController::class, 'index'])->name('sms.index');
+    Route::post('sms', [SmsAdminController::class, 'send'])->name('sms.send');
+
+    // Événements (date + informations diverses)
+    Route::get('evenements', [EvenementAdminController::class, 'index'])->name('evenements.index');
+    Route::post('evenements', [EvenementAdminController::class, 'store'])->name('evenements.store');
+    Route::put('evenements/{evenement}', [EvenementAdminController::class, 'update'])->name('evenements.update');
+    Route::delete('evenements/{evenement}', [EvenementAdminController::class, 'destroy'])->name('evenements.destroy');
 
     // Gestion des absences
     Route::get('absences', [AbsenceAdminController::class, 'index'])->name('absences.index');

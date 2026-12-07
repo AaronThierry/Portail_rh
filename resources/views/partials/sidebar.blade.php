@@ -67,6 +67,14 @@
                 <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7" r="4"/><path d="M12 11v3M9 2c0 1 1 2 3 2s3-1 3-2"/></svg>
                 <span class="nav-link-text">Anniversaires</span>
             </a>
+            <a href="{{ route('admin.sms.index') }}" class="nav-link {{ Request::is('admin/sms*') ? 'active' : '' }}">
+                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="nav-link-text">SMS</span>
+            </a>
+            <a href="{{ route('admin.evenements.index') }}" class="nav-link {{ Request::is('admin/evenements*') ? 'active' : '' }}">
+                <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 15h.01M12 15h.01M16 15h.01"/></svg>
+                <span class="nav-link-text">Événements</span>
+            </a>
         @endif
         @if($sbBulletins)
             <a href="{{ route('admin.bulletins-paie.index') }}" class="nav-link {{ Request::is('admin/bulletins-paie*') ? 'active' : '' }}">

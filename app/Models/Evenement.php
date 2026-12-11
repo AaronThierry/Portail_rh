@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Evenement extends Model
 {
+    protected $table = 'evenements';
+
     protected $fillable = [
         'entreprise_id',
         'titre',
@@ -30,5 +32,10 @@ class Evenement extends Model
     public function createur()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function smsEnvois()
+    {
+        return $this->hasMany(SmsEnvoi::class);
     }
 }

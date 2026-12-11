@@ -22,6 +22,7 @@ use App\Http\Controllers\AbsenceAdminController;
 use App\Http\Controllers\AnniversaireAdminController;
 use App\Http\Controllers\SmsAdminController;
 use App\Http\Controllers\EvenementAdminController;
+use App\Http\Controllers\ListeContactAdminController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\WebPushSubscriptionController;
@@ -287,11 +288,18 @@ Route::middleware(['auth', 'account.active', 'force.password.change', '2fa', "ro
     Route::get('sms', [SmsAdminController::class, 'index'])->name('sms.index');
     Route::post('sms', [SmsAdminController::class, 'send'])->name('sms.send');
 
-    // Événements (date + informations diverses)
+    // Listes de contacts (groupes réutilisables de destinataires SMS)
+    Route::get('listes-contacts', [ListeContactAdminController::class, 'index'])->name('listes-contacts.index');
+    Route::post('listes-contacts', [ListeContactAdminController::class, 'store'])->name('listes-contacts.store');
+    Route::put('listes-contacts/{liste}', [ListeContactAdminController::class, 'update'])->name('listes-contacts.update');
+    Route::delete('listes-contacts/{liste}', [ListeContactAdminController::class, 'destroy'])->name('listes-contacts.destroy');
+
+    // Événements / fêtes (date + infos + envoi de SMS aux contacts concernés)
     Route::get('evenements', [EvenementAdminController::class, 'index'])->name('evenements.index');
     Route::post('evenements', [EvenementAdminController::class, 'store'])->name('evenements.store');
     Route::put('evenements/{evenement}', [EvenementAdminController::class, 'update'])->name('evenements.update');
     Route::delete('evenements/{evenement}', [EvenementAdminController::class, 'destroy'])->name('evenements.destroy');
+    Route::post('evenements/{evenement}/sms', [EvenementAdminController::class, 'sendSms'])->name('evenements.send-sms');
 
     // Gestion des absences
     Route::get('absences', [AbsenceAdminController::class, 'index'])->name('absences.index');

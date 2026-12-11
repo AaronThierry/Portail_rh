@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Evenement;
+use App\Models\ListeContact;
+use App\Models\Personnel;
+use App\Services\SmsBroadcastService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,7 +16,8 @@ class EvenementAdminController extends Controller
         $entrepriseId = Auth::user()->entreprise_id;
 
         $base = Evenement::query()
-            ->when($entrepriseId, fn ($q) => $q->where('entreprise_id', $entrepriseId));
+            ->when($entrepriseId, fn ($q) => $q->where('entreprise_id', $entrepriseId))
+            ->withCount('smsEnvois');
 
         $aVenir = (clone $base)
             ->where('date_debut', '>=', now()->startOfDay())
@@ -25,7 +29,20 @@ class EvenementAdminController extends Controller
             ->orderByDesc('date_debut')
             ->paginate(15);
 
-        return view('admin.evenements.index', compact('aVenir', 'passes'));
+        $destinataires = Personnel::query()
+            ->where('is_active', true)
+            ->whereNotNull('telephone')
+            ->when($entrepriseId, fn ($q) => $q->where('entreprise_id', $entrepriseId))
+            ->orderBy('nom')
+            ->get();
+
+        $listesContacts = ListeContact::query()
+            ->when($entrepriseId, fn ($q) => $q->where('entreprise_id', $entrepriseId))
+            ->withCount('membres')
+            ->orderBy('nom')
+            ->get();
+
+        return view('admin.evenements.index', compact('aVenir', 'passes', 'destinataires', 'listesContacts'));
     }
 
     public function store(Request $request)
@@ -55,6 +72,36 @@ class EvenementAdminController extends Controller
         $evenement->delete();
 
         return back()->with('success', 'Événement supprimé.');
+    }
+
+    public function sendSms(Request $request, Evenement $evenement, SmsBroadcastService $broadcast)
+    {
+        $this->verifierPerimetre($evenement);
+
+        $entrepriseId = Auth::user()->entreprise_id;
+
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:459'],
+            'mode' => ['required', 'in:tous,selection,liste'],
+            'personnel_ids' => ['required_if:mode,selection', 'array'],
+            'personnel_ids.*' => ['integer'],
+            'liste_contact_id' => ['required_if:mode,liste', 'nullable', 'integer'],
+        ]);
+
+        $personnels = $broadcast->resoudreDestinataires(
+            $entrepriseId,
+            $data['mode'],
+            $data['personnel_ids'] ?? [],
+            $data['liste_contact_id'] ?? null,
+        );
+
+        if ($personnels->isEmpty()) {
+            return back()->withErrors(['personnel_ids' => 'Aucun destinataire valide trouvé.']);
+        }
+
+        $resultat = $broadcast->envoyer($personnels, $data['message'], $evenement->id, Auth::id());
+
+        return back()->with('success', "{$resultat['envoyes']}/{$resultat['total']} SMS envoyé(s) pour « {$evenement->titre} ».");
     }
 
     protected function validerDonnees(Request $request): array

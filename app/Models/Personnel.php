@@ -154,6 +154,14 @@ class Personnel extends Model
     }
 
     /**
+     * Relation avec les listes de contacts dont fait partie ce personnel
+     */
+    public function listesContacts()
+    {
+        return $this->belongsToMany(ListeContact::class, 'liste_contact_personnel');
+    }
+
+    /**
      * Relation avec les documents du dossier agent
      */
     public function documents()

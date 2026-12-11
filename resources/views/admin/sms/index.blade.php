@@ -67,8 +67,9 @@
             <p class="ss-counter">459 caractères maximum (environ 3 SMS)</p>
 
             <div class="ss-mode" style="margin-top:16px">
-                <label><input type="radio" name="mode" value="tous" checked onclick="document.getElementById('ssRecipients').hidden = true"> Tous les employés actifs ({{ $destinataires->count() }} avec numéro)</label>
-                <label><input type="radio" name="mode" value="selection" onclick="document.getElementById('ssRecipients').hidden = false"> Sélection</label>
+                <label><input type="radio" name="mode" value="tous" checked onclick="document.getElementById('ssRecipients').hidden = true; document.getElementById('ssListe').hidden = true"> Tous les employés actifs ({{ $destinataires->count() }} avec numéro)</label>
+                <label><input type="radio" name="mode" value="selection" onclick="document.getElementById('ssRecipients').hidden = false; document.getElementById('ssListe').hidden = true"> Sélection</label>
+                <label><input type="radio" name="mode" value="liste" onclick="document.getElementById('ssRecipients').hidden = true; document.getElementById('ssListe').hidden = false"> Liste de contacts</label>
             </div>
 
             <div class="ss-recipients" id="ssRecipients" hidden>
@@ -81,6 +82,18 @@
                 @empty
                     <p class="an-empty">Aucun employé avec un numéro renseigné.</p>
                 @endforelse
+            </div>
+
+            <div id="ssListe" hidden style="margin-top:10px">
+                @if($listesContacts->isEmpty())
+                    <p class="an-empty">Aucune liste de contacts. <a href="{{ route('admin.listes-contacts.index') }}" class="rh-link">En créer une</a>.</p>
+                @else
+                    <select class="rh-select" name="liste_contact_id">
+                        @foreach($listesContacts as $liste)
+                            <option value="{{ $liste->id }}">{{ $liste->nom }} ({{ $liste->membres_count }} membre{{ $liste->membres_count > 1 ? 's' : '' }})</option>
+                        @endforeach
+                    </select>
+                @endif
             </div>
 
             <div style="margin-top:18px">

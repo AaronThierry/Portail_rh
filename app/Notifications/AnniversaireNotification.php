@@ -70,13 +70,15 @@ class AnniversaireNotification extends Notification implements ShouldQueue
         return "🎉 Joyeux anniversaire {$prenom} ! {$equipe} vous souhaite une merveilleuse journée, pleine de bonheur et de réussite.";
     }
 
+    /**
+     * Version SMS du message — volontairement sans le nom de l'entreprise
+     * (longueur variable) pour garantir un SMS unique (≤160 caractères
+     * GSM-7) quel que soit le prénom de l'employé.
+     */
     protected function getSmsMessage(): string
     {
         $prenom = $this->personnel->prenoms ?: $this->personnel->nom;
-        $entreprise = $this->personnel->entreprise->nom ?? null;
 
-        $equipe = $entreprise ? "Toute l'equipe {$entreprise}" : "Toute l'equipe Portail RH+";
-
-        return "Joyeux anniversaire {$prenom} ! {$equipe} vous souhaite une merveilleuse journee, pleine de bonheur et de reussite.";
+        return "Joyeux anniversaire {$prenom} ! Toute l'equipe Portail RH+ vous souhaite une merveilleuse journee, pleine de bonheur et de reussite.";
     }
 }
